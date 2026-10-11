@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Donor Dashboard - ShareMeal</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><span class="brand-icon">&#x1F957;</span><span class="brand-name">ShareMeal</span></div>
+  <ul class="nav-links" id="navLinks"></ul>
+  <div class="nav-auth"></div>
+  <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
+</nav>
+
+<div class="page-header" style="background:linear-gradient(135deg, #2e7d32, #43a047);">
+  <h1>🥗 Donor Dashboard</h1>
+  <p>Donate surplus food, track verification, and support local communities</p>
+</div>
+
+<div class="page-body">
+  <!-- DONOR KPI CARDS -->
+  <div class="dash-stats" style="margin-bottom:32px;">
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F371;</div>
+      <div>
+        <span class="dash-stat-num" id="donorTotal">-</span>
+        <span class="dash-stat-label">Total Donations</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F34E;</div>
+      <div>
+        <span class="dash-stat-num" id="donorServings">-</span>
+        <span class="dash-stat-label">Total Servings</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x2705;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#2e7d32;" id="donorCollected">-</span>
+        <span class="dash-stat-label">Collected by NGOs</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x23F3;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#e65100;" id="donorActive">-</span>
+        <span class="dash-stat-label">Active / Pending</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col" style="gap:32px; align-items:start;">
+    <!-- LEFT: FOOD UPLOAD FORM -->
+    <div>
+      <div class="dash-section-title">&#x1F4E4; Upload Surplus Food</div>
+      <div class="form-container" style="max-width:100%; margin:0; box-shadow:var(--shadow);">
+        <form id="donationForm" onsubmit="submitDonation(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Food Item Name *</label>
+              <input type="text" id="foodName" placeholder="e.g. Vegetable Biryani, Bread Loaves" required/>
+            </div>
+            <div class="form-group">
+              <label>Food Category *</label>
+              <select id="foodType" required>
+                <option value="Cooked Meal">Cooked Meal</option>
+                <option value="Raw Vegetables">Raw Vegetables</option>
+                <option value="Baked Goods">Baked Goods</option>
+                <option value="Packaged Food">Packaged Food</option>
+                <option value="Fruits">Fruits</option>
+                <option value="Dairy Products">Dairy Products</option>
+                <option value="Others">Others</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Quantity (Servings / Portions) *</label>
+              <input type="number" id="quantity" placeholder="e.g. 50" min="1" required/>
+            </div>
+            <div class="form-group">
+              <label>Consume Before (Expiry Date & Time) *</label>
+              <input type="datetime-local" id="expiry" required/>
+            </div>
+            <div class="form-group full">
+              <label>Pickup Address & Landmark *</label>
+              <input type="text" id="location" placeholder="e.g. Hotel Green Park, Road No. 12, Banjara Hills, Hyderabad" required/>
+            </div>
+            <div class="form-group full">
+              <label>Special Instructions / Allergen Notes</label>
+              <textarea id="notes" placeholder="e.g. Freshly prepared 2 hours ago. Kept refrigerated. Vegetarian."></textarea>
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:16px;">
+            <button type="submit" id="submitBtn" class="btn btn-primary" style="padding:12px 24px;">&#x1F4E4; Submit Donation</button>
+            <button type="reset" class="btn btn-outline">Clear Form</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT: ACTIVE DONATIONS LIST -->
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div class="dash-section-title" style="margin:0;">&#x1F4CB; My Active Listings</div>
+        <button class="btn btn-outline btn-sm" onclick="loadDonorData()">&#x1F504; Refresh</button>
+      </div>
+      <div id="donationsList">
+        <p style="color:#757575; text-align:center; padding:30px;">Loading your donations...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/main.js"></script>
+<script src="js/api.js"></script>
+<script>
+// Role access check: only Donor can access
+if (!requireAuthRole(['donor'])) {
+  // Redirect happens inside requireAuthRole
+}
+
+function statusBadge(s) {
+  const map = {
+    pending:   '<span class="badge" style="background:#fff3e0; color:#e65100;">⏳ Pending Approval</span>',
+    available: '<span class="badge" style="background:#e8f5e9; color:#2e7d32;">🟢 Available for NGO</span>',
+    reserved:  '<span class="badge" style="background:#e3f2fd; color:#1565c0;">📌 Reserved by NGO</span>',
+    collected: '<span class="badge" style="background:#f3e5f5; color:#7b1fa2;">✅ Collected</span>'
+  };
+  return map[s] || `<span class="badge">${s}</span>`;
+}
+
+function renderDonationCard(d) {
+  const canEdit = !['reserved', 'collected'].includes(d.status);
+  const canDelete = d.status !== 'reserved';
+
+  let statusMsg = '';
+  if (d.status === 'pending') {
+    statusMsg = '<p style="color:#e65100; font-size:0.85rem;">⏳ Awaiting admin review before listing.</p>';
+  } else if (d.status === 'available') {
+    statusMsg = '<p style="color:#2e7d32; font-size:0.85rem;">🟢 Visible to NGOs for reservation.</p>';
+  } else if (d.status === 'reserved') {
+    statusMsg = `<p style="color:#1565c0; font-size:0.85rem;">📌 <strong>Reserved by:</strong> ${d.reserved_by_name || 'NGO'}</p>`;
+  } else if (d.status === 'collected') {
+    statusMsg = `<p style="color:#7b1fa2; font-size:0.85rem;">✅ Picked up by ${d.reserved_by_name || 'NGO'}</p>`;
+  }
+
+  return `
+    <div class="food-card" style="margin-bottom:16px;">
+      <div class="food-card-header">
+        <div>
+          <strong style="font-size:1.05rem;">🥗 ${d.food_name}</strong>
+          <div style="font-size:0.82rem; color:#757575; margin-top:2px;">
+            ${d.food_type} &bull; <strong>${d.quantity} servings</strong>
+          </div>
+        </div>
+        ${statusBadge(d.status)}
+      </div>
+      <div class="food-card-body">
+        <p>📍 <strong>Pickup:</strong> ${d.location}</p>
+        <p>⏰ <strong>Expires:</strong> ${d.expiry_datetime}</p>
+        ${d.notes ? `<p>📝 <em>${d.notes}</em></p>` : ''}
+        ${statusMsg}
+      </div>
+      <div class="food-card-footer">
+        <button class="btn btn-outline btn-sm" ${canEdit ? '' : 'disabled'} onclick="editDonation(${d.id})">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" ${canDelete ? '' : 'disabled'} onclick="deleteDonation(${d.id}, '${d.food_name}')">🗑️ Delete</button>
+      </div>
+    </div>
+  `;
+}
+
+async function loadDonorData() {
+  const user = getUser();
+  if (!user) return;
+
+  const donations = await apiGetDonationHistory();
+  const container = document.getElementById('donationsList');
+
+  if (!donations) {
+    container.innerHTML = '<p style="color:#c62828; text-align:center;">Cannot connect to backend server.</p>';
+    return;
+  }
+
+  // Update donor KPI cards
+  const totalCount = donations.length;
+  const totalServings = donations.reduce((sum, d) => sum + (parseInt(d.quantity) || 0), 0);
+  const collectedCount = donations.filter(d => d.status === 'collected').length;
+  const activeCount = donations.filter(d => ['pending', 'available', 'reserved'].includes(d.status)).length;
+
+  document.getElementById('donorTotal').textContent    = totalCount;
+  document.getElementById('donorServings').textContent = totalServings;
+  document.getElementById('donorCollected').textContent= collectedCount;
+  document.getElementById('donorActive').textContent   = activeCount;
+
+  if (donations.length === 0) {
+    container.innerHTML = `
+      <div style="background:#fff; border-radius:12px; padding:32px; text-align:center; box-shadow:var(--shadow);">
+        <div style="font-size:2.5rem; margin-bottom:8px;">🥗</div>
+        <p style="font-weight:600; color:#555;">You haven't uploaded any food donations yet.</p>
+        <p style="font-size:0.85rem; color:#777;">Fill out the form on the left to submit your first donation!</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = donations.map(renderDonationCard).join('');
+}
+
+function updateMinExpiryDate() {
+  const expiryInput = document.getElementById('expiry');
+  if (expiryInput) {
+    const now = new Date();
+    // Format to YYYY-MM-DDTHH:MM for datetime-local
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    expiryInput.min = now.toISOString().slice(0, 16);
+  }
+}
+
+async function submitDonation(e) {
+  e.preventDefault();
+  const expiryVal = document.getElementById('expiry').value;
+  const expiryDate = new Date(expiryVal);
+
+  if (isNaN(expiryDate.getTime()) || expiryDate <= new Date()) {
+    showToast('❌ Invalid Expiry: Food expiry date & time must be in the future!');
+    return;
+  }
+
+  const btn = document.getElementById('submitBtn');
+  btn.textContent = 'Submitting...';
+  btn.disabled = true;
+
+  const data = await apiAddDonation({
+    food_name: document.getElementById('foodName').value.trim(),
+    food_type: document.getElementById('foodType').value,
+    quantity: document.getElementById('quantity').value,
+    expiry_datetime: expiryVal,
+    location: document.getElementById('location').value.trim(),
+    notes: document.getElementById('notes').value.trim(),
+  });
+
+  btn.textContent = '📤 Submit Donation';
+  btn.disabled = false;
+
+  if (data) {
+    showToast(data.message || 'Donation submitted successfully!');
+    document.getElementById('donationForm').reset();
+    updateMinExpiryDate();
+    loadDonorData();
+  }
+}
+
+async function editDonation(id) {
+  const newName = prompt('Enter updated food name (or cancel to leave unchanged):');
+  const newQty  = prompt('Enter updated quantity in servings (or cancel to leave unchanged):');
+  if (!newName && !newQty) return;
+
+  const updates = {};
+  if (newName) updates.food_name = newName.trim();
+  if (newQty)  updates.quantity  = parseInt(newQty);
+
+  const res = await apiEditDonation(id, updates);
+  if (res) {
+    showToast(res.message || 'Donation updated');
+    loadDonorData();
+  }
+}
+
+async function deleteDonation(id, name) {
+  if (!confirm(`Are you sure you want to remove the donation for "${name}"?`)) return;
+  const res = await apiDeleteDonation(id);
+  if (res) {
+    showToast(res.message || 'Donation deleted');
+    loadDonorData();
+  }
+}
+
+// Load data on page load
+updateMinExpiryDate();
+loadDonorData();
+</script>
+</body>
+</html>

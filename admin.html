@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Control Center - ShareMeal</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><span class="brand-icon">&#x1F957;</span><span class="brand-name">ShareMeal</span></div>
+  <ul class="nav-links" id="navLinks"></ul>
+  <div class="nav-auth"></div>
+  <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
+</nav>
+
+<div class="page-header" style="background:linear-gradient(135deg, #4a148c, #7b1fa2);">
+  <h1>👑 Administrator Control Center</h1>
+  <p>Platform governance: moderate donations, verify NGO accounts, manage user records</p>
+</div>
+
+<div class="page-body">
+  <!-- ADMIN KPI METRICS -->
+  <div class="dash-stats" style="margin-bottom:32px;">
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F465;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#7b1fa2;" id="statUsers">-</span>
+        <span class="dash-stat-label">Total Users</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F371;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#7b1fa2;" id="statDons">-</span>
+        <span class="dash-stat-label">Total Donations</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x23F3;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#e65100;" id="statPendingDons">-</span>
+        <span class="dash-stat-label">Pending Donations</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F3E2;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#c62828;" id="statPendingNgos">-</span>
+        <span class="dash-stat-label">NGOs to Verify</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB SWITCHER -->
+  <div class="tab-switcher" style="max-width:550px; margin-bottom:28px;">
+    <button class="tab-btn active" onclick="showTab('donations')">&#x1F4CB; Donations Moderation</button>
+    <button class="tab-btn" onclick="showTab('ngo-verify')">&#x1F3E2; NGO Verification</button>
+    <button class="tab-btn" onclick="showTab('users')">&#x1F464; User Directory</button>
+  </div>
+
+  <!-- TAB 1: DONATIONS MODERATION -->
+  <div id="tab-donations">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+      <div class="dash-section-title" style="margin:0;">&#x1F4CB; Food Donations Moderation</div>
+      <button class="btn btn-outline btn-sm" onclick="loadAdminDonations()">&#x1F504; Refresh</button>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Food Item</th>
+            <th>Donor Name</th>
+            <th>Qty</th>
+            <th>Location</th>
+            <th>Expiry Date</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="donationsTbody">
+          <tr><td colspan="9" style="text-align:center; padding:24px; color:#757575;">Loading donations...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: NGO VERIFICATION -->
+  <div id="tab-ngo-verify" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div class="dash-section-title" style="margin:0;">🏢 NGO Accounts Awaiting Verification</div>
+      <button class="btn btn-outline btn-sm" onclick="loadNGOVerificationData()">&#x1F504; Refresh</button>
+    </div>
+    <p style="color:#757575; font-size:0.9rem; margin-top:-6px; margin-bottom:18px;">
+      Verify genuine NGO organizations to grant them food reservation access.
+    </p>
+    <div id="pendingNgoContainer">
+      <p style="text-align:center; color:#757575; padding:20px;">Loading pending NGOs...</p>
+    </div>
+
+    <hr style="margin:32px 0; border:none; border-top:1px solid #eee;"/>
+
+    <div class="dash-section-title">&#x2705; All Registered NGOs</div>
+    <div class="table-container" style="margin-top:12px;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>NGO Name / Org</th>
+            <th>Contact Person</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>City</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="allNgosTbody">
+          <tr><td colspan="8" style="text-align:center; padding:20px; color:#757575;">Loading NGOs...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: USER DIRECTORY -->
+  <div id="tab-users" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+      <div class="dash-section-title" style="margin:0;">👤 Registered Platform Users</div>
+      <button class="btn btn-outline btn-sm" onclick="loadUserDirectory()">&#x1F504; Refresh</button>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Organization</th>
+            <th>City</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="usersTbody">
+          <tr><td colspan="9" style="text-align:center; padding:24px; color:#757575;">Loading users...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/main.js"></script>
+<script src="js/api.js"></script>
+<script>
+// Role access guard: Admin only
+if (!requireAuthRole(['admin'])) {
+  // Redirect happens inside requireAuthRole
+}
+
+function statusBadge(s) {
+  const map = {
+    pending:   '<span class="badge" style="background:#fff3e0; color:#e65100;">Pending</span>',
+    available: '<span class="badge" style="background:#e8f5e9; color:#2e7d32;">Available</span>',
+    reserved:  '<span class="badge" style="background:#e3f2fd; color:#1565c0;">Reserved</span>',
+    collected: '<span class="badge" style="background:#f3e5f5; color:#7b1fa2;">Collected</span>'
+  };
+  return map[s] || `<span class="badge">${s}</span>`;
+}
+
+function verifyBadge(v) {
+  const map = {
+    approved: '<span class="badge" style="background:#e8f5e9; color:#2e7d32;">✅ Approved</span>',
+    pending:  '<span class="badge" style="background:#fff3e0; color:#e65100;">⏳ Pending</span>',
+    rejected: '<span class="badge" style="background:#ffebee; color:#c62828;">❌ Rejected</span>'
+  };
+  return map[v] || `<span class="badge">${v}</span>`;
+}
+
+function showTab(tab) {
+  ['donations', 'ngo-verify', 'users'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = (t === tab) ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['donations', 'ngo-verify', 'users'][i] === tab);
+  });
+
+  if (tab === 'donations') loadAdminDonations();
+  else if (tab === 'ngo-verify') loadNGOVerificationData();
+  else if (tab === 'users') loadUserDirectory();
+}
+
+async function loadKPIs() {
+  const stats = await apiGetStats();
+  if (stats) {
+    document.getElementById('statUsers').textContent       = stats.total_users;
+    document.getElementById('statDons').textContent        = stats.total_donations;
+    document.getElementById('statPendingDons').textContent = stats.pending;
+    document.getElementById('statPendingNgos').textContent = stats.pending_ngos || 0;
+  }
+}
+
+async function loadAdminDonations() {
+  const data = await apiGetDonations();
+  const tbody = document.getElementById('donationsTbody');
+
+  if (!data) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#c62828; padding:20px;">Could not connect to server.</td></tr>';
+    return;
+  }
+
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#757575; padding:24px;">No donations found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.map((d, i) => {
+    const isExpired = new Date(d.expiry_datetime) <= new Date();
+    const expiryFormatted = d.expiry_datetime ? d.expiry_datetime.replace('T', ' ') : 'N/A';
+
+    let statusDisplay = statusBadge(d.status);
+    if (isExpired && d.status !== 'collected') {
+      statusDisplay += '<br/><span class="badge" style="background:#ffebee; color:#c62828; margin-top:4px; font-size:0.75rem;">⚠️ Expired</span>';
+    }
+
+    return `
+      <tr style="${isExpired && d.status !== 'collected' ? 'background:#fff8f8;' : ''}">
+        <td>${i + 1}</td>
+        <td><strong>🥗 ${d.food_name}</strong><br/><small style="color:#757575;">${d.food_type}</small></td>
+        <td>${d.donor_name || 'Donor #' + d.donor_id}</td>
+        <td>${d.quantity} servings</td>
+        <td>📍 ${d.location}</td>
+        <td>
+          <span style="${isExpired ? 'color:#c62828; font-weight:600;' : ''}">
+            ${expiryFormatted}
+          </span>
+        </td>
+        <td>${statusDisplay}</td>
+        <td>${new Date(d.created_at).toLocaleDateString('en-IN')}</td>
+        <td>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            ${d.status === 'pending' && !isExpired ? `<button class="btn btn-primary btn-sm" onclick="approveDonation(${d.id})">✅ Approve</button>` : ''}
+            ${d.status === 'pending' && isExpired ? `<span style="font-size:0.78rem; color:#c62828; font-weight:600;">⚠️ Expired (Remove)</span>` : ''}
+            <button class="btn btn-danger btn-sm" onclick="removeDonation(${d.id}, '${d.food_name}')">🗑️ Remove</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  loadKPIs();
+}
+
+async function loadNGOVerificationData() {
+  const pending = await apiGetPendingNGOs();
+  const container = document.getElementById('pendingNgoContainer');
+
+  if (!pending || pending.length === 0) {
+    container.innerHTML = `
+      <div style="background:#e8f5e9; border-radius:12px; padding:24px; text-align:center; color:#2e7d32;">
+        <div style="font-size:2rem;">✅</div>
+        <p style="margin-top:6px; font-weight:600;">No NGO accounts are pending verification right now.</p>
+      </div>
+    `;
+  } else {
+    container.innerHTML = `
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:18px;">
+        ${pending.map(n => `
+          <div class="food-card">
+            <div class="food-card-header">
+              <div>
+                <strong>🏢 ${n.org_name || n.first_name + ' ' + n.last_name}</strong>
+                <div style="font-size:0.82rem; color:#757575;">${n.first_name} ${n.last_name} &bull; ${n.city}</div>
+              </div>
+              <span class="badge" style="background:#fff3e0; color:#e65100;">⏳ Pending</span>
+            </div>
+            <div class="food-card-body">
+              <p>📧 <strong>Email:</strong> ${n.email}</p>
+              <p>📞 <strong>Phone:</strong> ${n.phone || 'N/A'}</p>
+              <p>📍 <strong>City/Region:</strong> ${n.city || 'N/A'}</p>
+              <p>📅 <strong>Registered:</strong> ${new Date(n.created_at).toLocaleDateString('en-IN')}</p>
+            </div>
+            <div class="food-card-footer">
+              <button class="btn btn-primary btn-sm" onclick="verifyNGOAction(${n.id}, 'approved')">✅ Approve NGO</button>
+              <button class="btn btn-danger btn-sm" onclick="verifyNGOAction(${n.id}, 'rejected')">❌ Reject</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // Load all registered NGOs
+  const allUsers = await apiGetUsers();
+  const ngosTbody = document.getElementById('allNgosTbody');
+  if (allUsers) {
+    const ngos = allUsers.filter(u => u.role === 'ngo');
+    if (ngos.length === 0) {
+      ngosTbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:#757575;">No NGOs registered.</td></tr>';
+    } else {
+      ngosTbody.innerHTML = ngos.map((n, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${n.org_name || '-'}</strong></td>
+          <td>${n.first_name} ${n.last_name}</td>
+          <td>${n.email}</td>
+          <td>${n.phone || '-'}</td>
+          <td>${n.city || '-'}</td>
+          <td>${verifyBadge(n.verified || 'pending')}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              ${n.verified !== 'approved' ? `<button class="btn btn-primary btn-sm" onclick="verifyNGOAction(${n.id}, 'approved')">Approve</button>` : ''}
+              ${n.verified !== 'rejected' ? `<button class="btn btn-danger btn-sm" onclick="verifyNGOAction(${n.id}, 'rejected')">Reject</button>` : ''}
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  loadKPIs();
+}
+
+async function loadUserDirectory() {
+  const users = await apiGetUsers();
+  const tbody = document.getElementById('usersTbody');
+
+  if (!users) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#c62828;">Error loading users.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = users.map((u, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><strong>${u.first_name} ${u.last_name}</strong></td>
+      <td>${u.email}</td>
+      <td>${u.phone || '-'}</td>
+      <td>
+        <span class="badge" style="background:${u.role === 'admin' ? '#f3e5f5' : u.role === 'ngo' ? '#e3f2fd' : '#e8f5e9'}; color:${u.role === 'admin' ? '#7b1fa2' : u.role === 'ngo' ? '#1565c0' : '#2e7d32'};">
+          ${u.role.toUpperCase()}
+        </span>
+      </td>
+      <td>${u.org_name || '-'}</td>
+      <td>${u.city || '-'}</td>
+      <td>${new Date(u.created_at).toLocaleDateString('en-IN')}</td>
+      <td>
+        ${u.role !== 'admin' ? `<button class="btn btn-danger btn-sm" onclick="removeUserAction(${u.id}, '${u.first_name}')">🗑️ Remove</button>` : '<em style="color:#aaa;">Admin</em>'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function approveDonation(id) {
+  const res = await apiApproveDonation(id);
+  if (res) {
+    showToast(res.message || 'Donation approved!');
+    loadAdminDonations();
+  }
+}
+
+async function removeDonation(id, name) {
+  if (!confirm(`Delete donation listing "${name}"?`)) return;
+  const res = await apiDeleteDonation(id);
+  if (res) {
+    showToast(res.message || 'Donation removed');
+    loadAdminDonations();
+  }
+}
+
+async function verifyNGOAction(id, status) {
+  if (!confirm(`Set NGO verification status to ${status}?`)) return;
+  const res = await apiVerifyNGO(id, status);
+  if (res) {
+    showToast(res.message || 'Verification updated');
+    loadNGOVerificationData();
+  }
+}
+
+async function removeUserAction(id, name) {
+  if (!confirm(`Delete user account "${name}" and all related data?`)) return;
+  const res = await apiDeleteUser(id);
+  if (res) {
+    showToast(res.message || 'User deleted');
+    loadUserDirectory();
+  }
+}
+
+// Initial load
+loadAdminDonations();
+</script>
+</body>
+</html>

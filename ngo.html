@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NGO Dashboard - ShareMeal</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><span class="brand-icon">&#x1F957;</span><span class="brand-name">ShareMeal</span></div>
+  <ul class="nav-links" id="navLinks"></ul>
+  <div class="nav-auth"></div>
+  <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
+</nav>
+
+<div class="page-header" style="background:linear-gradient(135deg, #1565c0, #1e88e5);">
+  <h1>🏢 NGO Food Relief Dashboard</h1>
+  <p>Find available surplus food, reserve batches, and manage pickup collections</p>
+</div>
+
+<div class="page-body">
+  <!-- VERIFICATION BANNER -->
+  <div id="ngoVerifyBanner" style="display:none; margin-bottom:24px;"></div>
+
+  <!-- NGO STATS -->
+  <div class="dash-stats" style="margin-bottom:32px;">
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F4E6;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#1565c0;" id="ngoStatAvail">-</span>
+        <span class="dash-stat-label">Available Donations</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F4CC;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#e65100;" id="ngoStatMyRes">-</span>
+        <span class="dash-stat-label">My Active Pickups</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x2705;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#2e7d32;" id="ngoStatMyCollected">-</span>
+        <span class="dash-stat-label">Meals Distributed</span>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F5FA;</div>
+      <div>
+        <span class="dash-stat-num" style="color:#7b1fa2;" id="ngoStatCities">-</span>
+        <span class="dash-stat-label">Active Locations</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: MY ACTIVE PICKUPS -->
+  <div style="margin-bottom:36px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div class="dash-section-title" style="margin:0;">📌 My Active Pickups (Reserved by Your NGO)</div>
+      <button class="btn btn-outline btn-sm" onclick="loadNGOData()">&#x1F504; Refresh</button>
+    </div>
+    <div id="myReservationsGrid" class="cards-grid">
+      <p style="grid-column:1/-1; color:#757575; text-align:center; padding:20px;">Loading your active reservations...</p>
+    </div>
+  </div>
+
+  <!-- FILTER & SEARCH BAR -->
+  <div class="dash-section-title">🔍 Browse Available Surplus Food</div>
+  <div class="filter-bar" style="margin-bottom:24px;">
+    <input type="text" id="searchInput" placeholder="🔍 Search food name or keyword..." oninput="applyNGOFilters()"/>
+    <select id="typeFilter" onchange="applyNGOFilters()">
+      <option value="">All Categories</option>
+      <option>Cooked Meal</option>
+      <option>Raw Vegetables</option>
+      <option>Baked Goods</option>
+      <option>Packaged Food</option>
+      <option>Fruits</option>
+      <option>Dairy Products</option>
+    </select>
+    <input type="text" id="cityFilter" placeholder="📍 Filter by City/Area" oninput="applyNGOFilters()" style="max-width:180px;"/>
+    <button class="btn btn-outline btn-sm" onclick="clearNGOFilters()">Clear</button>
+    <button class="btn btn-primary btn-sm" onclick="loadNGOData()">&#x1F504; Refresh List</button>
+  </div>
+
+  <!-- AVAILABLE FOOD CARDS -->
+  <div class="cards-grid" id="availableFoodGrid">
+    <p style="grid-column:1/-1; color:#757575; text-align:center; padding:30px;">Loading available donations...</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/main.js"></script>
+<script src="js/api.js"></script>
+<script>
+// Role access guard
+if (!requireAuthRole(['ngo'])) {
+  // Redirect happens inside requireAuthRole
+}
+
+let availableDonations = [];
+let myReservations = [];
+let isNGOVerified = true;
+
+function renderReservationCard(d) {
+  return `
+    <div class="food-card" style="border:2px solid #1565c0;">
+      <div class="food-card-header">
+        <div>
+          <strong style="font-size:1.05rem;">🍱 ${d.food_name}</strong>
+          <div style="font-size:0.82rem; color:#757575;">${d.food_type} &bull; <strong>${d.quantity} servings</strong></div>
+        </div>
+        <span class="badge" style="background:#e3f2fd; color:#1565c0;">📌 Reserved</span>
+      </div>
+      <div class="food-card-body">
+        <p>
+          📍 <strong>Pickup Address:</strong> ${d.location} 
+          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.location)}" target="_blank" style="color:#1565c0; font-size:0.82rem; font-weight:700; text-decoration:underline; margin-left:6px;">🗺️ Map</a>
+        </p>
+        <p>⏰ <strong>Expires:</strong> ${d.expiry_datetime ? d.expiry_datetime.replace('T',' ') : 'N/A'}</p>
+        <p>👤 <strong>Donor:</strong> ${d.donor_name || 'Anonymous'}</p>
+        ${d.donor_phone ? `<p>📞 <strong>Donor Contact:</strong> <a href="tel:${d.donor_phone}">${d.donor_phone}</a></p>` : ''}
+        ${d.notes ? `<p>📝 <em>${d.notes}</em></p>` : ''}
+      </div>
+      <div class="food-card-footer" style="background:#f5faff;">
+        <button class="btn btn-primary btn-sm" style="width:100%;" onclick="confirmCollect(${d.id}, '${d.food_name}')">
+          ✅ Confirm Food Collected
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleCardMap(id) {
+  const box = document.getElementById('map-box-' + id);
+  if (box) {
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+  }
+}
+
+function renderAvailableCard(d) {
+  const isExpired = new Date(d.expiry_datetime) <= new Date();
+
+  let reserveBtn;
+  if (isExpired) {
+    reserveBtn = `<button class="btn btn-outline btn-sm" disabled style="color:#c62828; border-color:#c62828;">⚠️ Expired</button>`;
+  } else if (isNGOVerified) {
+    reserveBtn = `<button class="btn btn-primary btn-sm" onclick="confirmReserve(${d.id}, '${d.food_name}')">📌 Reserve Food</button>`;
+  } else {
+    reserveBtn = `<button class="btn btn-outline btn-sm" disabled title="Account awaiting admin verification">⏳ Verify Account to Reserve</button>`;
+  }
+
+  const encodedLoc = encodeURIComponent(d.location);
+
+  return `
+    <div class="food-card" style="${isExpired ? 'opacity:0.7;' : ''}">
+      <div class="food-card-header">
+        <div>
+          <strong style="font-size:1.05rem;">🥗 ${d.food_name}</strong>
+          <div style="font-size:0.82rem; color:#757575;">${d.food_type} &bull; <strong>${d.quantity} servings</strong></div>
+        </div>
+        ${isExpired 
+          ? '<span class="badge" style="background:#ffebee; color:#c62828;">⚠️ Expired</span>'
+          : '<span class="badge" style="background:#e8f5e9; color:#2e7d32;">🟢 Available</span>'
+        }
+      </div>
+      <div class="food-card-body">
+        <p>📍 <strong>Location:</strong> ${d.location}</p>
+        <p>⏰ <strong>Expires:</strong> <span style="${isExpired ? 'color:#c62828; font-weight:600;' : ''}">${d.expiry_datetime ? d.expiry_datetime.replace('T', ' ') : 'N/A'}</span></p>
+        <p>👤 <strong>Donor:</strong> ${d.donor_name || 'Community Donor'}</p>
+        ${d.notes ? `<p>📝 <em>${d.notes}</em></p>` : ''}
+      </div>
+      <div class="food-card-footer" style="flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; width:100%;">
+          ${reserveBtn}
+          <button class="btn btn-outline btn-sm" onclick="toggleCardMap(${d.id})">🗺️ Map</button>
+        </div>
+        <!-- INLINE LOCATION POPUP RIGHT ON THIS CARD -->
+        <div id="map-box-${d.id}" style="display:none; width:100%; margin-top:10px; padding:10px 14px; background:#e8f5e9; border:1px solid #a5d6a7; border-radius:8px; font-size:0.85rem; animation:fadeIn 0.2s ease;">
+          <div style="font-weight:700; color:#1b5e20;">📍 Pickup Location:</div>
+          <div style="color:#2e7d32; margin:4px 0 8px; font-weight:500;">${d.location}</div>
+          <a href="https://www.google.com/maps/search/?api=1&query=${encodedLoc}" target="_blank" style="display:inline-flex; align-items:center; gap:4px; color:#1565c0; font-weight:700; text-decoration:underline;">
+            🧭 Open in Google Maps &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function loadNGOData() {
+  const user = getUser();
+  if (!user) return;
+
+  // Check verification state
+  const banner = document.getElementById('ngoVerifyBanner');
+  if (user.verified === 'pending') {
+    isNGOVerified = false;
+    banner.style.display = 'block';
+    banner.innerHTML = `
+      <div style="background:#fff3e0; border-left:4px solid #e65100; border-radius:8px; padding:16px 20px; color:#e65100;">
+        <strong>⏳ Account Verification Pending:</strong> Your NGO registration is currently under review by the Administrator. You can browse available food listings; reservation capabilities will be activated once verified.
+      </div>
+    `;
+  } else {
+    isNGOVerified = true;
+    banner.style.display = 'none';
+  }
+
+  // Fetch all donations
+  const allData = await apiGetDonations();
+  if (!allData) return;
+
+  // Split into Available and My Reservations
+  availableDonations = allData.filter(d => d.status === 'available');
+  myReservations = allData.filter(d => d.status === 'reserved' && d.reserved_by === user.id);
+  const myCompleted = allData.filter(d => d.status === 'collected' && d.reserved_by === user.id);
+
+  // Update NGO Stats
+  document.getElementById('ngoStatAvail').textContent = availableDonations.length;
+  document.getElementById('ngoStatMyRes').textContent = myReservations.length;
+  document.getElementById('ngoStatMyCollected').textContent = myCompleted.reduce((s, d) => s + (parseInt(d.quantity) || 0), 0);
+
+  const distinctCities = new Set(allData.map(d => (d.location || '').split(',').pop().trim()).filter(Boolean));
+  document.getElementById('ngoStatCities').textContent = distinctCities.size || 1;
+
+  // Render My Reservations Grid
+  const resGrid = document.getElementById('myReservationsGrid');
+  if (myReservations.length === 0) {
+    resGrid.innerHTML = `
+      <div style="grid-column:1/-1; background:#fff; border-radius:12px; padding:24px; text-align:center; box-shadow:var(--shadow);">
+        <p style="color:#757575; margin:0;">You have no pending pickups. Browse available food below and click <strong>Reserve</strong> to book batches.</p>
+      </div>
+    `;
+  } else {
+    resGrid.innerHTML = myReservations.map(renderReservationCard).join('');
+  }
+
+  // Render Available Food Grid
+  applyNGOFilters();
+}
+
+function applyNGOFilters() {
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const type   = document.getElementById('typeFilter').value;
+  const city   = (document.getElementById('cityFilter').value || '').toLowerCase();
+
+  const filtered = availableDonations.filter(d => {
+    const matchSearch = !search || d.food_name.toLowerCase().includes(search) || (d.notes || '').toLowerCase().includes(search);
+    const matchType   = !type || d.food_type === type;
+    const matchCity   = !city || (d.location || '').toLowerCase().includes(city);
+    return matchSearch && matchType && matchCity;
+  });
+
+  const availGrid = document.getElementById('availableFoodGrid');
+  if (filtered.length === 0) {
+    availGrid.innerHTML = `
+      <div style="grid-column:1/-1; background:#fff; border-radius:12px; padding:32px; text-align:center; box-shadow:var(--shadow);">
+        <div style="font-size:2.5rem;">🥗</div>
+        <p style="font-weight:600; color:#555; margin-top:8px;">No matching food donations found.</p>
+        <p style="font-size:0.85rem; color:#777;">Try changing your filters or check back later.</p>
+      </div>
+    `;
+    return;
+  }
+
+  availGrid.innerHTML = filtered.map(renderAvailableCard).join('');
+}
+
+function clearNGOFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('typeFilter').value  = '';
+  document.getElementById('cityFilter').value  = '';
+  applyNGOFilters();
+}
+
+async function confirmReserve(id, foodName) {
+  if (!confirm(`Reserve "${foodName}" for pickup?`)) return;
+  const res = await apiReserveDonation(id);
+  if (res) {
+    showToast(res.message || 'Food reserved successfully!');
+    loadNGOData();
+  }
+}
+
+async function confirmCollect(id, foodName) {
+  if (!confirm(`Confirm that your team has collected "${foodName}" from the donor?`)) return;
+  const res = await apiCollectDonation(id);
+  if (res) {
+    showToast(res.message || 'Marked as collected. Thank you!');
+    loadNGOData();
+  }
+}
+
+// Load data on page load
+loadNGOData();
+</script>
+</body>
+</html>

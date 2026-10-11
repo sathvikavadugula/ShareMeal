@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Donation History - ShareMeal</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><span class="brand-icon">&#x1F957;</span><span class="brand-name">ShareMeal</span></div>
+  <ul class="nav-links" id="navLinks"></ul>
+  <div class="nav-auth"></div>
+  <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
+</nav>
+
+<div class="page-header" style="background:linear-gradient(135deg,#1b5e20,#388e3c);">
+  <h1>&#x1F4DC; Donation History</h1>
+  <p>View all your past donation activities and records</p>
+</div>
+
+<div class="page-body">
+  <!-- Stats Row -->
+  <div class="dash-stats" style="margin-bottom:32px;">
+    <div class="dash-stat-card"><div class="dash-stat-icon">&#x1F4CB;</div><div><span class="dash-stat-num" id="histTotal">-</span><span class="dash-stat-label">Total Records</span></div></div>
+    <div class="dash-stat-card"><div class="dash-stat-icon">&#x2705;</div><div><span class="dash-stat-num" id="histCollected">-</span><span class="dash-stat-label">Completed</span></div></div>
+    <div class="dash-stat-card"><div class="dash-stat-icon">&#x1F4CC;</div><div><span class="dash-stat-num" id="histReserved">-</span><span class="dash-stat-label">Reserved</span></div></div>
+    <div class="dash-stat-card"><div class="dash-stat-icon">&#x1F4E6;</div><div><span class="dash-stat-num" id="histAvailable">-</span><span class="dash-stat-label">Available</span></div></div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar" style="margin-bottom:24px;">
+    <input type="text" id="histSearch" placeholder="&#x1F50D; Search food name..." oninput="filterHistory()"/>
+    <select id="histStatus" onchange="filterHistory()">
+      <option value="">All Status</option>
+      <option value="available">Available</option>
+      <option value="reserved">Reserved</option>
+      <option value="collected">Collected</option>
+      <option value="pending">Pending</option>
+    </select>
+    <select id="histType" onchange="filterHistory()">
+      <option value="">All Types</option>
+      <option>Cooked Meal</option>
+      <option>Raw Vegetables</option>
+      <option>Baked Goods</option>
+      <option>Packaged Food</option>
+      <option>Fruits</option>
+      <option>Dairy Products</option>
+    </select>
+    <button class="btn btn-outline btn-sm" onclick="clearHistoryFilters()">Clear</button>
+    <button class="btn btn-primary btn-sm" onclick="loadHistory()">&#x1F504; Refresh</button>
+  </div>
+
+  <!-- History Table -->
+  <div class="dash-section-title" id="historyTitle">&#x1F4DC; My Donation History</div>
+  <div class="table-container" style="margin-top:12px;">
+    <table id="historyTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Food Item</th>
+          <th>Type</th>
+          <th>Quantity</th>
+          <th>Location</th>
+          <th>Expiry</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="historyTbody">
+        <tr><td colspan="9" style="text-align:center;padding:24px;color:#757575;">Loading history...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/main.js"></script>
+<script src="js/api.js"></script>
+<script>
+let allHistory = [];
+
+function statusBadge(s) {
+  const m = { available:'badge-available', reserved:'badge-reserved', collected:'badge-collected', pending:'badge-pending' };
+  return `<span class="badge ${m[s]||''}">${s.charAt(0).toUpperCase()+s.slice(1)}</span>`;
+}
+
+function formatDate(d) {
+  if (!d) return '-';
+  return new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+async function loadHistory() {
+  const user = getUser();
+  const token = getToken();
+
+  let donations;
+  if (token) {
+    donations = await apiRequest('GET', '/donations/history', null, true);
+  } else {
+    donations = await apiGetDonations();
+  }
+
+  const tbody = document.getElementById('historyTbody');
+  if (!donations) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#c62828;padding:24px;">Cannot connect to server. Start the server first!</td></tr>';
+    return;
+  }
+
+  allHistory = donations;
+
+  if (user) {
+    document.getElementById('historyTitle').textContent = user.role === 'ngo'
+      ? '&#x1F4DC; Food I Collected (NGO History)'
+      : '&#x1F4DC; My Donation History';
+  }
+
+  renderHistory(allHistory);
+
+  // Update stats
+  document.getElementById('histTotal').textContent     = allHistory.length;
+  document.getElementById('histCollected').textContent = allHistory.filter(d=>d.status==='collected').length;
+  document.getElementById('histReserved').textContent  = allHistory.filter(d=>d.status==='reserved').length;
+  document.getElementById('histAvailable').textContent = allHistory.filter(d=>d.status==='available').length;
+}
+
+function renderHistory(data) {
+  const tbody = document.getElementById('historyTbody');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#757575;">No donation records found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map((d,i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>&#x1F371; ${d.food_name}</strong><br/><small style="color:#757575;">${d.donor_name||''}</small></td>
+      <td>${d.food_type}</td>
+      <td>${d.quantity} servings</td>
+      <td>&#x1F4CD; ${d.location}</td>
+      <td>${d.expiry_datetime}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td>${formatDate(d.created_at)}</td>
+      <td>${d.notes||'-'}</td>
+    </tr>
+  `).join('');
+}
+
+function filterHistory() {
+  const search = document.getElementById('histSearch').value.toLowerCase();
+  const status = document.getElementById('histStatus').value;
+  const type   = document.getElementById('histType').value;
+  const filtered = allHistory.filter(d =>
+    (!search || d.food_name.toLowerCase().includes(search)) &&
+    (!status || d.status === status) &&
+    (!type   || d.food_type === type)
+  );
+  renderHistory(filtered);
+}
+
+function clearHistoryFilters() {
+  document.getElementById('histSearch').value = '';
+  document.getElementById('histStatus').value = '';
+  document.getElementById('histType').value   = '';
+  renderHistory(allHistory);
+}
+
+loadHistory();
+</script>
+</body>
+</html>

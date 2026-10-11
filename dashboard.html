@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard - ShareMeal</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><span class="brand-icon">&#x1F957;</span><span class="brand-name">ShareMeal</span></div>
+  <ul class="nav-links" id="navLinks"></ul>
+  <div class="nav-auth"></div>
+  <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
+</nav>
+
+<div class="page-header" style="background:linear-gradient(135deg,#e65100,#ff7043);">
+  <h1>&#x1F4CA; Real-Time Dashboard</h1>
+  <p>Live data from ShareMeal database &ndash; auto-refreshes every 5 seconds</p>
+</div>
+
+<div class="page-body">
+  <div class="dash-stats" style="margin-bottom:36px;">
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F4E6;</div>
+      <div><span class="dash-stat-num" style="color:#2e7d32;" id="liveAvailable">-</span><span class="dash-stat-label">Available</span>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="barAvailable" style="width:0%;background:#4caf50;"></div></div>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x1F4CC;</div>
+      <div><span class="dash-stat-num" style="color:#1565c0;" id="liveReserved">-</span><span class="dash-stat-label">Reserved</span>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="barReserved" style="width:0%;background:#42a5f5;"></div></div>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x2705;</div>
+      <div><span class="dash-stat-num" style="color:#e65100;" id="liveCollected">-</span><span class="dash-stat-label">Collected</span>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="barCollected" style="width:0%;background:#ff7043;"></div></div>
+      </div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-icon">&#x23F3;</div>
+      <div><span class="dash-stat-num" style="color:#7b1fa2;" id="livePending">-</span><span class="dash-stat-label">Pending</span>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="barPending" style="width:0%;background:#ab47bc;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col" style="gap:28px;align-items:start;margin-bottom:32px;">
+    <div>
+      <div class="dash-section-title">&#x1F4CA; Status Breakdown (from DB)</div>
+      <div style="background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:28px;" id="breakdownPanel">
+        <p style="color:#757575;text-align:center;">Loading from server...</p>
+      </div>
+    </div>
+    <div>
+      <div class="dash-section-title">&#x1F465; Platform Summary</div>
+      <div style="background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:28px;" id="summaryPanel">
+        <p style="color:#757575;text-align:center;">Loading from server...</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col" style="gap:28px;align-items:start;">
+    <div>
+      <div class="dash-section-title">
+        &#x26A1; Live Activity Feed
+        <span style="display:inline-block;width:8px;height:8px;background:#4caf50;border-radius:50%;margin-left:6px;animation:blink 1s infinite;"></span>
+      </div>
+      <div class="activity-feed" id="liveFeed">
+        <p style="color:#757575;text-align:center;padding:20px;">Loading activity...</p>
+      </div>
+    </div>
+    <div>
+      <div class="dash-section-title">&#x1F371; Recent Donations</div>
+      <div id="recentDonations" style="display:flex;flex-direction:column;gap:12px;">
+        <p style="color:#757575;text-align:center;padding:20px;">Loading...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}</style>
+<div class="toast" id="toast"></div>
+<script src="js/main.js"></script>
+<script src="js/api.js"></script>
+<script>
+async function loadDashboard() {
+  const stats = await apiGetStats();
+  if (stats) {
+    const total = stats.total_donations || 1;
+    document.getElementById('liveAvailable').textContent = stats.available;
+    document.getElementById('liveReserved').textContent  = stats.reserved;
+    document.getElementById('liveCollected').textContent = stats.collected;
+    document.getElementById('livePending').textContent   = stats.pending;
+
+    const pct = v => Math.round((v/total)*100)+'%';
+    document.getElementById('barAvailable').style.width = pct(stats.available);
+    document.getElementById('barReserved').style.width  = pct(stats.reserved);
+    document.getElementById('barCollected').style.width = pct(stats.collected);
+    document.getElementById('barPending').style.width   = pct(stats.pending);
+
+    document.getElementById('breakdownPanel').innerHTML = `
+      <div style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>&#x1F7E2; Available</span><strong>${stats.available}</strong></div>
+        <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct(stats.available)};background:#4caf50;"></div></div>
+      </div>
+      <div style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>&#x1F535; Reserved</span><strong>${stats.reserved}</strong></div>
+        <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct(stats.reserved)};background:#42a5f5;"></div></div>
+      </div>
+      <div style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>&#x1F7E0; Collected</span><strong>${stats.collected}</strong></div>
+        <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct(stats.collected)};background:#ff7043;"></div></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>&#x1F7E3; Pending</span><strong>${stats.pending}</strong></div>
+        <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct(stats.pending)};background:#ab47bc;"></div></div>
+      </div>`;
+
+    document.getElementById('summaryPanel').innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;justify-content:space-between;"><span>&#x1F464; Total Users</span><strong>${stats.total_users}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>&#x1F371; Total Donors</span><strong>${stats.total_donors}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>&#x1F3E2; Total NGOs</span><strong>${stats.total_ngos}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>&#x1F371; Total Donations</span><strong>${stats.total_donations}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>&#x1F34E; Meals Distributed</span><strong>${stats.total_meals}</strong></div>
+        <hr style="border:none;border-top:1px solid #f0f0f0;"/>
+        <div style="display:flex;justify-content:space-between;color:#2e7d32;font-weight:700;"><span>&#x1F4CA; Server Status</span><span>&#x1F7E2; Online</span></div>
+      </div>`;
+  } else {
+    document.getElementById('breakdownPanel').innerHTML = '<p style="color:#c62828;text-align:center;">Server offline. Run: <code>node server.js</code></p>';
+  }
+
+  // Activity feed
+  const activities = await apiGetActivity(8);
+  const feed = document.getElementById('liveFeed');
+  if (activities && activities.length) {
+    const dotClass = { donation:'dot-green', reserve:'dot-blue', collect:'dot-orange', approve:'dot-green', register:'dot-green', login:'dot-blue', delete:'dot-orange' };
+    feed.innerHTML = activities.map(a => `
+      <div class="activity-item">
+        <span class="activity-dot ${dotClass[a.action]||'dot-blue'}"></span>
+        <span class="activity-text">${a.description}</span>
+        <span class="activity-time">${timeAgo(a.created_at)}</span>
+      </div>`).join('');
+  } else {
+    feed.innerHTML = '<p style="text-align:center;color:#757575;padding:20px;">No activity yet.</p>';
+  }
+
+  // Recent donations
+  const donations = await apiGetDonations();
+  const recDiv = document.getElementById('recentDonations');
+  if (donations && donations.length) {
+    const statusMap = { available:'badge-available', reserved:'badge-reserved', collected:'badge-collected', pending:'badge-pending' };
+    recDiv.innerHTML = donations.slice(0,5).map(d => `
+      <div style="background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <strong>&#x1F371; ${d.food_name}</strong>
+          <div style="font-size:0.82rem;color:#757575;">${d.quantity} servings &bull; ${d.location}</div>
+        </div>
+        <span class="badge ${statusMap[d.status]||''}">${d.status}</span>
+      </div>`).join('');
+  }
+}
+
+// Auto-refresh every 5 seconds
+loadDashboard();
+setInterval(loadDashboard, 5000);
+</script>
+</body>
+</html>

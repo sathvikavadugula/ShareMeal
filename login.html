@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login - ShareMeal</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="brand-icon">&#x1F957;</span>
+      <div class="brand-name">ShareMeal</div>
+    </div>
+    <div class="tab-switcher">
+      <button class="tab-btn active">Login</button>
+      <button class="tab-btn" onclick="window.location.href='register.html'">Register</button>
+    </div>
+    <h2>Welcome Back</h2>
+    <p class="sub">Login to manage donations and food distribution</p>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" required/>
+      </div>
+      <div class="form-group" style="margin-bottom:20px;">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter your password" required/>
+      </div>
+      <button type="submit" id="loginBtn" class="btn btn-primary" style="width:100%;padding:13px;">Login</button>
+    </form>
+    <div style="margin-top:18px;background:#e8f5e9;border-radius:8px;padding:14px;font-size:0.85rem;">
+      <strong>Default Admin Credentials:</strong><br/>
+      🔒 Admin: <code>admin@sharemeal.com</code> / <code>admin123</code><br/>
+      <small style="color:#555;display:block;margin-top:6px;">Donors and NGOs can login with their registered email address.</small>
+    </div>
+    <div class="auth-footer">Don't have an account? <a href="register.html">Register here</a></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/main.js"></script>
+<script src="js/api.js"></script>
+<script>
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginBtn');
+  btn.textContent = 'Logging in...'; btn.disabled = true;
+
+  const data = await apiLogin(email, password);
+  btn.textContent = 'Login'; btn.disabled = false;
+
+  if (data) {
+    showToast('Login successful! Redirecting...');
+    setTimeout(() => {
+      const role = data.user.role;
+      if (role === 'donor') window.location.href = 'donor.html';
+      else if (role === 'ngo') window.location.href = 'ngo.html';
+      else window.location.href = 'admin.html';
+    }, 1000);
+  }
+}
+</script>
+</body>
+</html>
