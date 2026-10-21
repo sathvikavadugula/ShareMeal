@@ -1,4 +1,4 @@
-﻿/* ===== RESET & BASE ===== */
+/* ===== RESET & BASE ===== */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --green: #2e7d32;
@@ -44,8 +44,8 @@ img { max-width: 100%; }
 .hamburger { display: none; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--green); }
 
 /* ===== HERO ===== */
-.hero { min-height: 88vh; display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 60px 60px 60px 60px; background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 40%, #fff 100%); }
-.hero-content { flex: 1; max-width: 580px; }
+.hero { min-height: 88vh; display: flex; align-items: center; justify-content: space-between; gap: 48px; padding: 60px 80px; background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 40%, #fff 100%); }
+.hero-content { flex: 1.4; max-width: 680px; }
 .hero-badge { display: inline-block; background: var(--green-pale); color: var(--green); padding: 6px 16px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; margin-bottom: 20px; }
 .hero h1 { font-size: 3rem; font-weight: 900; line-height: 1.1; margin-bottom: 18px; color: #1a1a1a; }
 .highlight { color: var(--green); }

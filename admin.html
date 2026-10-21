@@ -52,11 +52,14 @@
     </div>
   </div>
 
-  <!-- TAB SWITCHER -->
-  <div class="tab-switcher" style="max-width:550px; margin-bottom:28px;">
-    <button class="tab-btn active" onclick="showTab('donations')">&#x1F4CB; Donations Moderation</button>
-    <button class="tab-btn" onclick="showTab('ngo-verify')">&#x1F3E2; NGO Verification</button>
-    <button class="tab-btn" onclick="showTab('users')">&#x1F464; User Directory</button>
+  <!-- TAB SWITCHER & LIVE DASHBOARD LINK -->
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:28px;">
+    <div class="tab-switcher" style="max-width:550px; margin-bottom:0;">
+      <button class="tab-btn active" onclick="showTab('donations')">&#x1F4CB; Donations Moderation</button>
+      <button class="tab-btn" onclick="showTab('ngo-verify')">&#x1F3E2; NGO Verification</button>
+      <button class="tab-btn" onclick="showTab('users')">&#x1F464; User Directory</button>
+    </div>
+    <a href="dashboard.html" class="btn btn-outline btn-sm" style="display:inline-flex; align-items:center; gap:6px; font-weight:600;">📊 Live System Dashboard &rarr;</a>
   </div>
 
   <!-- TAB 1: DONATIONS MODERATION -->

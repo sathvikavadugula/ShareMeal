@@ -147,6 +147,8 @@ function renderDonationCard(d) {
     statusMsg = `<p style="color:#7b1fa2; font-size:0.85rem;">✅ Picked up by ${d.reserved_by_name || 'NGO'}</p>`;
   }
 
+  const expiryBadge = typeof getExpiryBadge === 'function' && d.status !== 'collected' ? getExpiryBadge(d.expiry_datetime) : '';
+
   return `
     <div class="food-card" style="margin-bottom:16px;">
       <div class="food-card-header">
@@ -156,17 +158,21 @@ function renderDonationCard(d) {
             ${d.food_type} &bull; <strong>${d.quantity} servings</strong>
           </div>
         </div>
-        ${statusBadge(d.status)}
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+          ${statusBadge(d.status)}
+          ${expiryBadge}
+        </div>
       </div>
       <div class="food-card-body">
         <p>📍 <strong>Pickup:</strong> ${d.location}</p>
-        <p>⏰ <strong>Expires:</strong> ${d.expiry_datetime}</p>
+        <p>⏰ <strong>Expires:</strong> ${d.expiry_datetime ? d.expiry_datetime.replace('T', ' ') : 'N/A'}</p>
         ${d.notes ? `<p>📝 <em>${d.notes}</em></p>` : ''}
         ${statusMsg}
       </div>
-      <div class="food-card-footer">
+      <div class="food-card-footer" style="flex-wrap:wrap; gap:8px;">
         <button class="btn btn-outline btn-sm" ${canEdit ? '' : 'disabled'} onclick="editDonation(${d.id})">✏️ Edit</button>
         <button class="btn btn-danger btn-sm" ${canDelete ? '' : 'disabled'} onclick="deleteDonation(${d.id}, '${d.food_name}')">🗑️ Delete</button>
+        ${d.status === 'collected' ? `<button class="btn btn-outline btn-sm" style="border-color:#f59e0b; color:#d97706;" onclick="viewDonationFeedback(${d.id}, '${d.food_name}')">⭐ View Rating</button>` : ''}
       </div>
     </div>
   `;
@@ -278,9 +284,49 @@ async function deleteDonation(id, name) {
   }
 }
 
+async function viewDonationFeedback(id, name) {
+  const reviews = await apiGetFeedback(id);
+  const container = document.getElementById('donorFeedbackList');
+  document.getElementById('donorFeedbackFoodTitle').textContent = name;
+  if (!reviews || !reviews.length) {
+    container.innerHTML = '<p style="color:#757575; text-align:center; padding:16px;">No ratings or reviews received yet.</p>';
+  } else {
+    container.innerHTML = reviews.map(r => `
+      <div style="border-bottom:1px solid #eee; padding:10px 0;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>⭐ ${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)} (${r.rating}/5)</strong>
+          <span style="font-size:0.75rem; color:#757575;">${timeAgo(r.created_at)}</span>
+        </div>
+        <div style="font-size:0.85rem; color:#333; margin-top:4px;">"${r.comment || 'No comment provided.'}"</div>
+        <div style="font-size:0.75rem; color:#1565c0; margin-top:2px;">Reviewed by: ${r.reviewer_name} (${r.reviewer_role?.toUpperCase()})</div>
+      </div>
+    `).join('');
+  }
+  document.getElementById('donorFeedbackModal').style.display = 'flex';
+}
+
+function closeDonorFeedbackModal() {
+  document.getElementById('donorFeedbackModal').style.display = 'none';
+}
+
 // Load data on page load
 updateMinExpiryDate();
 loadDonorData();
 </script>
+
+<!-- DONOR FEEDBACK MODAL -->
+<div id="donorFeedbackModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; border-radius:16px; max-width:440px; width:100%; padding:24px; box-shadow:0 12px 36px rgba(0,0,0,0.25);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0; font-size:1.15rem; color:#2e7d32;">⭐ Rating & Feedback</h3>
+      <button type="button" onclick="closeDonorFeedbackModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#757575;">&times;</button>
+    </div>
+    <p style="font-size:0.85rem; color:#616161; margin:0 0 14px;">Reviews received for <strong id="donorFeedbackFoodTitle"></strong></p>
+    <div id="donorFeedbackList" style="max-height:260px; overflow-y:auto;"></div>
+    <div style="text-align:right; margin-top:16px;">
+      <button class="btn btn-primary btn-sm" onclick="closeDonorFeedbackModal()">Close</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

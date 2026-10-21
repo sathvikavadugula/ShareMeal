@@ -3,8 +3,20 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Login - ShareMeal</title>
+  <title id="pageTitle">Login - ShareMeal</title>
   <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    .admin-mode .tab-switcher { display: none !important; }
+    .admin-mode .auth-card { border-top: 4px solid #7b1fa2; }
+    .admin-mode .admin-only { display: block !important; }
+    .admin-mode .user-only { display: none !important; }
+    .admin-only { display: none; }
+  </style>
+  <script>
+    if (new URLSearchParams(window.location.search).get('role') === 'admin') {
+      document.documentElement.classList.add('admin-mode');
+    }
+  </script>
 </head>
 <body>
 <div class="auth-page">
@@ -13,44 +25,137 @@
       <span class="brand-icon">&#x1F957;</span>
       <div class="brand-name">ShareMeal</div>
     </div>
-    <div class="tab-switcher">
+    <div class="tab-switcher" id="tabSwitcher">
       <button class="tab-btn active">Login</button>
       <button class="tab-btn" onclick="window.location.href='register.html'">Register</button>
     </div>
-    <h2>Welcome Back</h2>
-    <p class="sub">Login to manage donations and food distribution</p>
+    <div class="admin-only" style="text-align:center; margin-bottom:12px;">
+      <span style="display:inline-block; background:#f3e5f5; color:#7b1fa2; padding:3px 14px; border-radius:20px; font-size:0.75rem; font-weight:700; letter-spacing:0.5px;">👑 ADMINISTRATOR ACCESS</span>
+    </div>
+    <h2 id="loginHeading">Welcome Back</h2>
+    <p class="sub" id="loginSub">Login to manage donations and food distribution</p>
     <form id="loginForm" onsubmit="handleLogin(event)">
       <div class="form-group" style="margin-bottom:16px;">
         <label>Email Address</label>
         <input type="email" id="loginEmail" placeholder="you@example.com" required/>
       </div>
       <div class="form-group" style="margin-bottom:20px;">
-        <label>Password</label>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>Password</label>
+          <span style="font-size:0.8rem; color:#2e7d32; cursor:pointer; user-select:none;" id="pwdToggle" onclick="togglePassword()">👁️ Show Password</span>
+        </div>
         <input type="password" id="loginPassword" placeholder="Enter your password" required/>
+        <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+          <a href="javascript:void(0)" onclick="openForgotModal()" style="font-size:0.8rem; color:#2e7d32; text-decoration:none; font-weight:600;" id="forgotLink">Forgot Password?</a>
+        </div>
       </div>
       <button type="submit" id="loginBtn" class="btn btn-primary" style="width:100%;padding:13px;">Login</button>
     </form>
-    <div style="margin-top:18px;background:#e8f5e9;border-radius:8px;padding:14px;font-size:0.85rem;">
-      <strong>Default Admin Credentials:</strong><br/>
-      🔒 Admin: <code>admin@sharemeal.com</code> / <code>admin123</code><br/>
-      <small style="color:#555;display:block;margin-top:6px;">Donors and NGOs can login with their registered email address.</small>
+    <div class="auth-footer user-only">Don't have an account? <a href="register.html">Register here</a></div>
+    <div class="auth-footer admin-only" style="color:var(--text-muted); font-size:0.82rem; line-height:1.5;">
+      🔒 Restricted Access &bull; Authorized Personnel Only<br/>
+      <a href="login.html" style="color:#7b1fa2; text-decoration:none; display:inline-block; margin-top:6px; font-weight:600;">&larr; Switch to Donor / NGO Login</a>
     </div>
-    <div class="auth-footer">Don't have an account? <a href="register.html">Register here</a></div>
   </div>
 </div>
+
+<!-- FORGOT PASSWORD MODAL -->
+<div id="forgotModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; border-radius:16px; max-width:400px; width:100%; padding:28px; box-shadow:0 12px 36px rgba(0,0,0,0.2); animation:popIn 0.25s ease;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0; font-size:1.2rem; color:#1b5e20;" id="forgotModalTitle">🔑 Reset Password</h3>
+      <button type="button" onclick="closeForgotModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#757575;">&times;</button>
+    </div>
+    <p style="font-size:0.85rem; color:#616161; margin:0 0 16px; line-height:1.4;">Enter your registered email and choose a new password.</p>
+    <form id="forgotForm" onsubmit="handleResetPassword(event)">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Registered Email</label>
+        <input type="email" id="resetEmail" placeholder="your-email@example.com" required style="width:100%; padding:10px 12px; border:1px solid #ccc; border-radius:8px; font-size:0.9rem; box-sizing:border-box;"/>
+      </div>
+      <div class="form-group" style="margin-bottom:18px;">
+        <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">New Password</label>
+        <input type="password" id="resetNewPassword" placeholder="Minimum 6 characters" minlength="6" required style="width:100%; padding:10px 12px; border:1px solid #ccc; border-radius:8px; font-size:0.9rem; box-sizing:border-box;"/>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeForgotModal()">Cancel</button>
+        <button type="submit" id="resetBtn" class="btn btn-primary btn-sm" style="padding:8px 18px;">Reset Password</button>
+      </div>
+    </form>
+  </div>
+</div>
+<style>
+@keyframes popIn { from { transform:scale(0.9); opacity:0; } to { transform:scale(1); opacity:1; } }
+</style>
 <div class="toast" id="toast"></div>
 <script src="js/main.js"></script>
 <script src="js/api.js"></script>
 <script>
+const isAdmin = new URLSearchParams(window.location.search).get('role') === 'admin';
+if (isAdmin) {
+  document.getElementById('pageTitle').textContent = 'Admin Login - ShareMeal';
+  document.getElementById('loginHeading').textContent = 'Administrator Login';
+  document.getElementById('loginSub').textContent = 'Enter administrative credentials to access platform controls';
+  const btn = document.getElementById('loginBtn');
+  btn.textContent = 'Admin Login';
+  btn.style.background = '#7b1fa2';
+  btn.style.borderColor = '#7b1fa2';
+  document.getElementById('pwdToggle').style.color = '#7b1fa2';
+  const flink = document.getElementById('forgotLink');
+  if (flink) flink.style.color = '#7b1fa2';
+}
+
+function openForgotModal() {
+  document.getElementById('forgotModal').style.display = 'flex';
+  const currentEmail = document.getElementById('loginEmail').value.trim();
+  if (currentEmail) document.getElementById('resetEmail').value = currentEmail;
+  document.getElementById('resetNewPassword').value = '';
+}
+
+function closeForgotModal() {
+  document.getElementById('forgotModal').style.display = 'none';
+}
+
+async function handleResetPassword(e) {
+  e.preventDefault();
+  const email = document.getElementById('resetEmail').value.trim();
+  const newPassword = document.getElementById('resetNewPassword').value.trim();
+  const btn = document.getElementById('resetBtn');
+  btn.disabled = true;
+  btn.textContent = 'Resetting...';
+
+  const res = await apiRequest('POST', '/auth/reset-password', { email, new_password: newPassword });
+  btn.disabled = false;
+  btn.textContent = 'Reset Password';
+
+  if (res && !res.error) {
+    showToast(res.message || 'Password reset successful!');
+    closeForgotModal();
+    document.getElementById('loginEmail').value = email;
+    document.getElementById('loginPassword').value = newPassword;
+  } else {
+    showToast(res && res.error ? res.error : 'Failed to reset password');
+  }
+}
+
+function togglePassword() {
+  const pwd = document.getElementById('loginPassword');
+  if (pwd.type === 'password') {
+    pwd.type = 'text';
+  } else {
+    pwd.type = 'password';
+  }
+}
+
 async function handleLogin(e) {
   e.preventDefault();
-  const email = document.getElementById('loginEmail').value;
-  const password = document.getElementById('loginPassword').value;
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
   const btn = document.getElementById('loginBtn');
   btn.textContent = 'Logging in...'; btn.disabled = true;
 
   const data = await apiLogin(email, password);
-  btn.textContent = 'Login'; btn.disabled = false;
+  btn.textContent = isAdmin ? 'Admin Login' : 'Login'; 
+  btn.disabled = false;
 
   if (data) {
     showToast('Login successful! Redirecting...');

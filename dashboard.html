@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Dashboard - ShareMeal</title>
   <link rel="stylesheet" href="css/style.css"/>
+  <style>body { display: none; }</style>
 </head>
 <body>
 <nav class="navbar">
@@ -86,6 +87,12 @@
 <script src="js/main.js"></script>
 <script src="js/api.js"></script>
 <script>
+// Role access guard: Only Admin can access the live dashboard
+if (!requireAuthRole(['admin'])) {
+  throw new Error('Access denied: Admin only');
+}
+document.body.style.display = 'block';
+
 async function loadDashboard() {
   const stats = await apiGetStats();
   if (stats) {

@@ -61,7 +61,7 @@ initDB().then(() => {
     console.log('   - Donation History');
     console.log('');
     console.log('   Admin Login:');
-    console.log('   Email:    admin@sharemeal.com');
+    console.log('   Email:    admin123@gmail.com');
     console.log('   Password: admin123');
     console.log('  ================================================');
   });

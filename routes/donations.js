@@ -122,7 +122,8 @@ router.put('/:id/reserve', verifyToken, requireRole('ngo'), (req, res) => {
     return res.status(400).json({ error: 'This food donation has expired and cannot be reserved.' });
   }
 
-  db.updateDonation(req.params.id, { status: 'reserved', reserved_by: req.user.id, reserved_at: new Date().toISOString() });
+  const nowTs = new Date().toLocaleString('en-CA', { hour12: false }).replace(',', '');
+  db.updateDonation(req.params.id, { status: 'reserved', reserved_by: req.user.id, reserved_at: nowTs });
   db.addActivity('reserve', `${req.user.name} reserved ${existing.food_name}`, req.user.id);
 
   // Notify donor
@@ -144,7 +145,8 @@ router.put('/:id/collect', verifyToken, requireRole('ngo'), (req, res) => {
   if (existing.reserved_by !== req.user.id)
     return res.status(403).json({ error: 'Only the reserving NGO can mark as collected' });
 
-  db.updateDonation(req.params.id, { status: 'collected', collected_at: new Date().toISOString() });
+  const nowTs = new Date().toLocaleString('en-CA', { hour12: false }).replace(',', '');
+  db.updateDonation(req.params.id, { status: 'collected', collected_at: nowTs });
   db.addActivity('collect', `${req.user.name} collected ${existing.food_name}`, req.user.id);
 
   // Notify donor
@@ -155,6 +157,40 @@ router.put('/:id/collect', verifyToken, requireRole('ngo'), (req, res) => {
     `You successfully collected ${existing.food_name} (${existing.quantity} servings). Great work!`, 'success');
 
   res.json({ message: 'Marked as collected. Thank you for making a difference!' });
+});
+
+// POST /api/donations/:id/feedback  (Donor or NGO can give feedback/ratings)
+router.post('/:id/feedback', verifyToken, (req, res) => {
+  const { rating, comment } = req.body;
+  if (!rating || rating < 1 || rating > 5) {
+    return res.status(400).json({ error: 'Please provide a valid rating between 1 and 5 stars' });
+  }
+
+  const donation = db.getDonationById(req.params.id);
+  if (!donation) return res.status(404).json({ error: 'Donation not found' });
+
+  // Only donor or the reserved/collected NGO can review
+  if (req.user.id !== donation.donor_id && req.user.id !== donation.reserved_by) {
+    return res.status(403).json({ error: 'Only participants of this donation can leave feedback' });
+  }
+
+  const feedback = db.addFeedback(req.params.id, req.user.id, rating, comment);
+  db.addActivity('feedback', `${req.user.name} rated ${donation.food_name} with ${rating} stars`, req.user.id);
+
+  // Notify other participant
+  const targetUserId = req.user.id === donation.donor_id ? donation.reserved_by : donation.donor_id;
+  if (targetUserId) {
+    db.addNotification(targetUserId, '⭐ New Feedback Received!',
+      `${req.user.name} left a ${rating}-star rating for ${donation.food_name}: "${comment || 'Great experience!'}"`, 'success');
+  }
+
+  res.status(201).json({ message: 'Thank you for your rating & feedback!', feedback });
+});
+
+// GET /api/donations/:id/feedback
+router.get('/:id/feedback', (req, res) => {
+  const feedbacks = db.getFeedbackByDonation(req.params.id);
+  res.json(feedbacks);
 });
 
 module.exports = router;

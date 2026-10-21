@@ -45,6 +45,21 @@ router.post('/login', (req, res) => {
   });
 });
 
+// POST /api/auth/reset-password
+router.post('/reset-password', (req, res) => {
+  const { email, new_password } = req.body;
+  if (!email || !new_password) return res.status(400).json({ error: 'Email and new password required' });
+  if (new_password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
+
+  const user = db.findUserByEmail(email.trim());
+  if (!user) return res.status(404).json({ error: 'No account found with this email address' });
+
+  const hashed = bcrypt.hashSync(new_password, 10);
+  db.updateUserPassword(user.email, hashed);
+  db.addActivity('login', `Password reset successfully for ${user.first_name} ${user.last_name}`, user.id);
+  res.json({ message: 'Password reset successfully! Please login with your new password.' });
+});
+
 // GET /api/auth/profile
 router.get('/profile', verifyToken, (req, res) => {
   const user = db.findUserById(req.user.id);

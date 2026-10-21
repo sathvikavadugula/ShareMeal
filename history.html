@@ -15,7 +15,7 @@
 </nav>
 
 <div class="page-header" style="background:linear-gradient(135deg,#1b5e20,#388e3c);">
-  <h1>&#x1F4DC; Donation History</h1>
+  <h1>📋 Donation History</h1>
   <p>View all your past donation activities and records</p>
 </div>
 
@@ -30,7 +30,7 @@
 
   <!-- Filter Bar -->
   <div class="filter-bar" style="margin-bottom:24px;">
-    <input type="text" id="histSearch" placeholder="&#x1F50D; Search food name..." oninput="filterHistory()"/>
+    <input type="text" id="histSearch" placeholder="🔍 Search food name..." oninput="filterHistory()"/>
     <select id="histStatus" onchange="filterHistory()">
       <option value="">All Status</option>
       <option value="available">Available</option>
@@ -48,11 +48,11 @@
       <option>Dairy Products</option>
     </select>
     <button class="btn btn-outline btn-sm" onclick="clearHistoryFilters()">Clear</button>
-    <button class="btn btn-primary btn-sm" onclick="loadHistory()">&#x1F504; Refresh</button>
+    <button class="btn btn-primary btn-sm" onclick="loadHistory()">🔄 Refresh</button>
   </div>
 
   <!-- History Table -->
-  <div class="dash-section-title" id="historyTitle">&#x1F4DC; My Donation History</div>
+  <div class="dash-section-title" id="historyTitle">📋 My Donation History</div>
   <div class="table-container" style="margin-top:12px;">
     <table id="historyTable">
       <thead>
@@ -112,8 +112,8 @@ async function loadHistory() {
 
   if (user) {
     document.getElementById('historyTitle').textContent = user.role === 'ngo'
-      ? '&#x1F4DC; Food I Collected (NGO History)'
-      : '&#x1F4DC; My Donation History';
+      ? '📋 Food I Collected (NGO History)'
+      : '📋 My Donation History';
   }
 
   renderHistory(allHistory);

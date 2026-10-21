@@ -104,6 +104,7 @@ let myReservations = [];
 let isNGOVerified = true;
 
 function renderReservationCard(d) {
+  const expiryBadge = typeof getExpiryBadge === 'function' ? getExpiryBadge(d.expiry_datetime) : '';
   return `
     <div class="food-card" style="border:2px solid #1565c0;">
       <div class="food-card-header">
@@ -111,7 +112,10 @@ function renderReservationCard(d) {
           <strong style="font-size:1.05rem;">🍱 ${d.food_name}</strong>
           <div style="font-size:0.82rem; color:#757575;">${d.food_type} &bull; <strong>${d.quantity} servings</strong></div>
         </div>
-        <span class="badge" style="background:#e3f2fd; color:#1565c0;">📌 Reserved</span>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+          <span class="badge" style="background:#e3f2fd; color:#1565c0;">📌 Reserved</span>
+          ${expiryBadge}
+        </div>
       </div>
       <div class="food-card-body">
         <p>
@@ -122,10 +126,14 @@ function renderReservationCard(d) {
         <p>👤 <strong>Donor:</strong> ${d.donor_name || 'Anonymous'}</p>
         ${d.donor_phone ? `<p>📞 <strong>Donor Contact:</strong> <a href="tel:${d.donor_phone}">${d.donor_phone}</a></p>` : ''}
         ${d.notes ? `<p>📝 <em>${d.notes}</em></p>` : ''}
+        <div id="feedback-display-${d.id}" style="margin-top:6px;"></div>
       </div>
-      <div class="food-card-footer" style="background:#f5faff;">
+      <div class="food-card-footer" style="background:#f5faff; flex-direction:column; gap:8px;">
         <button class="btn btn-primary btn-sm" style="width:100%;" onclick="confirmCollect(${d.id}, '${d.food_name}')">
           ✅ Confirm Food Collected
+        </button>
+        <button class="btn btn-outline btn-sm" style="width:100%; font-size:0.82rem; border-color:#ffa000; color:#e65100;" onclick="openRatingModal(${d.id}, '${d.food_name}')">
+          ⭐ Rate & Review Donor
         </button>
       </div>
     </div>
@@ -152,6 +160,7 @@ function renderAvailableCard(d) {
   }
 
   const encodedLoc = encodeURIComponent(d.location);
+  const expiryBadge = typeof getExpiryBadge === 'function' ? getExpiryBadge(d.expiry_datetime) : '';
 
   return `
     <div class="food-card" style="${isExpired ? 'opacity:0.7;' : ''}">
@@ -160,10 +169,13 @@ function renderAvailableCard(d) {
           <strong style="font-size:1.05rem;">🥗 ${d.food_name}</strong>
           <div style="font-size:0.82rem; color:#757575;">${d.food_type} &bull; <strong>${d.quantity} servings</strong></div>
         </div>
-        ${isExpired 
-          ? '<span class="badge" style="background:#ffebee; color:#c62828;">⚠️ Expired</span>'
-          : '<span class="badge" style="background:#e8f5e9; color:#2e7d32;">🟢 Available</span>'
-        }
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+          ${isExpired 
+            ? '<span class="badge" style="background:#ffebee; color:#c62828;">⚠️ Expired</span>'
+            : '<span class="badge" style="background:#e8f5e9; color:#2e7d32;">🟢 Available</span>'
+          }
+          ${expiryBadge}
+        </div>
       </div>
       <div class="food-card-body">
         <p>📍 <strong>Location:</strong> ${d.location}</p>
@@ -290,11 +302,93 @@ async function confirmCollect(id, foodName) {
   if (res) {
     showToast(res.message || 'Marked as collected. Thank you!');
     loadNGOData();
+    // Prompt for rating & feedback
+    setTimeout(() => { openRatingModal(id, foodName); }, 800);
+  }
+}
+
+// ===== RATING & FEEDBACK MODAL LOGIC =====
+let currentRatingDonationId = null;
+let selectedStarRating = 5;
+
+function openRatingModal(donationId, foodName) {
+  currentRatingDonationId = donationId;
+  document.getElementById('ratingFoodName').textContent = foodName;
+  document.getElementById('ratingComment').value = '';
+  setStarRating(5);
+  document.getElementById('ratingModal').style.display = 'flex';
+}
+
+function closeRatingModal() {
+  document.getElementById('ratingModal').style.display = 'none';
+  currentRatingDonationId = null;
+}
+
+function setStarRating(num) {
+  selectedStarRating = num;
+  const stars = document.querySelectorAll('.star-rating-icon');
+  stars.forEach((s, idx) => {
+    s.style.color = idx < num ? '#f59e0b' : '#d1d5db';
+  });
+}
+
+async function submitRatingFeedback(e) {
+  e.preventDefault();
+  if (!currentRatingDonationId) return;
+  const comment = document.getElementById('ratingComment').value.trim();
+  const btn = document.getElementById('submitRatingBtn');
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+
+  const res = await apiSubmitFeedback(currentRatingDonationId, selectedStarRating, comment);
+  btn.disabled = false;
+  btn.textContent = 'Submit Review';
+
+  if (res && !res.error) {
+    showToast('⭐ Thank you for your review & feedback!');
+    closeRatingModal();
+    loadNGOData();
+  } else {
+    showToast(res && res.error ? res.error : 'Failed to submit rating');
   }
 }
 
 // Load data on page load
 loadNGOData();
 </script>
+
+<!-- RATING & REVIEW MODAL -->
+<div id="ratingModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; border-radius:16px; max-width:420px; width:100%; padding:28px; box-shadow:0 12px 36px rgba(0,0,0,0.25); animation:popIn 0.25s ease;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0; font-size:1.2rem; color:#1565c0;">⭐ Rate Food & Donor</h3>
+      <button type="button" onclick="closeRatingModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#757575;">&times;</button>
+    </div>
+    <p style="font-size:0.85rem; color:#616161; margin:0 0 16px;">Review for <strong id="ratingFoodName">Food</strong> to build trust in the community.</p>
+    <form onsubmit="submitRatingFeedback(event)">
+      <div style="text-align:center; margin-bottom:18px;">
+        <div style="font-size:2rem; cursor:pointer; user-select:none; display:flex; justify-content:center; gap:8px;">
+          <span class="star-rating-icon" onclick="setStarRating(1)" style="color:#f59e0b;">★</span>
+          <span class="star-rating-icon" onclick="setStarRating(2)" style="color:#f59e0b;">★</span>
+          <span class="star-rating-icon" onclick="setStarRating(3)" style="color:#f59e0b;">★</span>
+          <span class="star-rating-icon" onclick="setStarRating(4)" style="color:#f59e0b;">★</span>
+          <span class="star-rating-icon" onclick="setStarRating(5)" style="color:#f59e0b;">★</span>
+        </div>
+        <small style="color:#757575;">Click a star to rate (1 to 5)</small>
+      </div>
+      <div class="form-group" style="margin-bottom:18px;">
+        <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Feedback / Remarks</label>
+        <textarea id="ratingComment" rows="3" placeholder="Food quality, packing, donor cooperation..." style="width:100%; padding:10px 12px; border:1px solid #ccc; border-radius:8px; font-size:0.9rem; box-sizing:border-box; font-family:inherit;"></textarea>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeRatingModal()">Cancel</button>
+        <button type="submit" id="submitRatingBtn" class="btn btn-primary btn-sm" style="background:#f59e0b; border-color:#f59e0b;">Submit Review</button>
+      </div>
+    </form>
+  </div>
+</div>
+<style>
+@keyframes popIn { from { transform:scale(0.9); opacity:0; } to { transform:scale(1); opacity:1; } }
+</style>
 </body>
 </html>

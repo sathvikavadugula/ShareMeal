@@ -20,9 +20,41 @@
     <div class="hero-badge">&#x1F30D; Fighting Food Waste Together</div>
     <h1>Share Food.<br/><span class="highlight">Change Lives.</span></h1>
     <p class="hero-sub">ShareMeal connects surplus food donors with NGOs to ensure no meal goes to waste. Real-time tracking, seamless coordination, meaningful impact.</p>
-    <div class="hero-btns">
-      <a href="donor.html" class="btn btn-primary btn-lg">Donate Food</a>
-      <a href="ngo.html" class="btn btn-outline btn-lg">Find Food (NGO)</a>
+    <div class="hero-roles" id="heroRoles" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:28px; margin-bottom:32px; width:100%;">
+      <!-- Donor Card -->
+      <div style="background:#fff; border-radius:14px; padding:20px 18px; box-shadow:0 4px 18px rgba(0,0,0,0.06); border-top:4px solid var(--green); display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+        <div>
+          <strong style="color:var(--green); font-size:1rem; display:flex; align-items:center; gap:6px; margin-bottom:6px;">🥗 Food Donors</strong>
+          <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 16px; line-height:1.45;">Share surplus meals & cooked food to feed local communities.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <a href="login.html" class="btn btn-primary btn-sm" style="flex:1; text-align:center;">Login</a>
+          <a href="register.html" class="btn btn-outline btn-sm" style="flex:1; text-align:center;">Register</a>
+        </div>
+      </div>
+
+      <!-- NGO Card -->
+      <div style="background:#fff; border-radius:14px; padding:20px 18px; box-shadow:0 4px 18px rgba(0,0,0,0.06); border-top:4px solid var(--blue); display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+        <div>
+          <strong style="color:var(--blue); font-size:1rem; display:flex; align-items:center; gap:6px; margin-bottom:6px;">🏢 NGOs &amp; Charities</strong>
+          <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 16px; line-height:1.45;">Discover nearby food donations, reserve &amp; collect.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <a href="login.html" class="btn btn-primary btn-sm" style="flex:1; text-align:center; background:var(--blue); border-color:var(--blue);">Login</a>
+          <a href="register.html" class="btn btn-outline btn-sm" style="flex:1; text-align:center; color:var(--blue); border-color:var(--blue);">Register</a>
+        </div>
+      </div>
+
+      <!-- Admin Card -->
+      <div style="background:#fff; border-radius:14px; padding:20px 18px; box-shadow:0 4px 18px rgba(0,0,0,0.06); border-top:4px solid #7b1fa2; display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
+        <div>
+          <strong style="color:#7b1fa2; font-size:1rem; display:flex; align-items:center; gap:6px; margin-bottom:6px;">👑 Administrator</strong>
+          <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 16px; line-height:1.45;">System moderation, NGO audits &amp; dashboard analytics.</p>
+        </div>
+        <div>
+          <a href="login.html?role=admin" class="btn btn-primary btn-sm" style="width:100%; text-align:center; box-sizing:border-box; background:#7b1fa2; border-color:#7b1fa2;">Admin Login</a>
+        </div>
+      </div>
     </div>
     <div class="hero-stats">
       <div class="stat-item"><span class="stat-num" id="totalDonations">0</span><span class="stat-label">Donations Made</span></div>
@@ -48,7 +80,7 @@
   </div>
 </section>
 
-<section class="section flow-section">
+<section class="section flow-section" id="how-it-works">
   <h2 class="section-title">How ShareMeal Works</h2>
   <p class="section-sub">A simple 6-step process from donation to impact</p>
   <div class="flow-steps">
@@ -117,7 +149,6 @@
       <li><a href="donor.html">Donor Portal</a></li>
       <li><a href="ngo.html">NGO Portal</a></li>
       <li><a href="admin.html">Admin Panel</a></li>
-      <li><a href="dashboard.html">Dashboard</a></li>
     </ul></div>
     <div class="footer-links"><h4>Account</h4><ul>
       <li><a href="login.html">Login</a></li>
@@ -128,5 +159,6 @@
 </footer>
 
 <script src="js/main.js"></script>
+<script src="js/api.js"></script>
 </body>
 </html>
