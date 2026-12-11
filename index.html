@@ -1,164 +1,19 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>ShareMeal - Food Donation & Distribution System</title>
-  <link rel="stylesheet" href="css/style.css"/>
-</head>
-<body>
-
-<nav class="navbar">
-  <div class="nav-brand"><span class="brand-icon">&#x1F957;</span><span class="brand-name">ShareMeal</span></div>
-  <ul class="nav-links" id="navLinks"></ul>
-  <div class="nav-auth"></div>
-  <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
-</nav>
-
-<section class="hero">
-  <div class="hero-content">
-    <div class="hero-badge">&#x1F30D; Fighting Food Waste Together</div>
-    <h1>Share Food.<br/><span class="highlight">Change Lives.</span></h1>
-    <p class="hero-sub">ShareMeal connects surplus food donors with NGOs to ensure no meal goes to waste. Real-time tracking, seamless coordination, meaningful impact.</p>
-    <div class="hero-roles" id="heroRoles" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:28px; margin-bottom:32px; width:100%;">
-      <!-- Donor Card -->
-      <div style="background:#fff; border-radius:14px; padding:20px 18px; box-shadow:0 4px 18px rgba(0,0,0,0.06); border-top:4px solid var(--green); display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
-        <div>
-          <strong style="color:var(--green); font-size:1rem; display:flex; align-items:center; gap:6px; margin-bottom:6px;">🥗 Food Donors</strong>
-          <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 16px; line-height:1.45;">Share surplus meals & cooked food to feed local communities.</p>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <a href="login.html" class="btn btn-primary btn-sm" style="flex:1; text-align:center;">Login</a>
-          <a href="register.html" class="btn btn-outline btn-sm" style="flex:1; text-align:center;">Register</a>
-        </div>
-      </div>
-
-      <!-- NGO Card -->
-      <div style="background:#fff; border-radius:14px; padding:20px 18px; box-shadow:0 4px 18px rgba(0,0,0,0.06); border-top:4px solid var(--blue); display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
-        <div>
-          <strong style="color:var(--blue); font-size:1rem; display:flex; align-items:center; gap:6px; margin-bottom:6px;">🏢 NGOs &amp; Charities</strong>
-          <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 16px; line-height:1.45;">Discover nearby food donations, reserve &amp; collect.</p>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <a href="login.html" class="btn btn-primary btn-sm" style="flex:1; text-align:center; background:var(--blue); border-color:var(--blue);">Login</a>
-          <a href="register.html" class="btn btn-outline btn-sm" style="flex:1; text-align:center; color:var(--blue); border-color:var(--blue);">Register</a>
-        </div>
-      </div>
-
-      <!-- Admin Card -->
-      <div style="background:#fff; border-radius:14px; padding:20px 18px; box-shadow:0 4px 18px rgba(0,0,0,0.06); border-top:4px solid #7b1fa2; display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform='translateY(0)'">
-        <div>
-          <strong style="color:#7b1fa2; font-size:1rem; display:flex; align-items:center; gap:6px; margin-bottom:6px;">👑 Administrator</strong>
-          <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 16px; line-height:1.45;">System moderation, NGO audits &amp; dashboard analytics.</p>
-        </div>
-        <div>
-          <a href="login.html?role=admin" class="btn btn-primary btn-sm" style="width:100%; text-align:center; box-sizing:border-box; background:#7b1fa2; border-color:#7b1fa2;">Admin Login</a>
-        </div>
-      </div>
-    </div>
-    <div class="hero-stats">
-      <div class="stat-item"><span class="stat-num" id="totalDonations">0</span><span class="stat-label">Donations Made</span></div>
-      <div class="stat-divider"></div>
-      <div class="stat-item"><span class="stat-num" id="mealsServed">0</span><span class="stat-label">Meals Served</span></div>
-      <div class="stat-divider"></div>
-      <div class="stat-item"><span class="stat-num" id="activeNgos">0</span><span class="stat-label">Active NGOs</span></div>
-    </div>
-  </div>
-  <div class="hero-visual">
-    <div class="hero-card floating">
-      <div class="card-emoji">&#x1F371;</div>
-      <div class="card-info"><strong>Biryani &ndash; 50 servings</strong><span class="badge badge-available">Available</span></div>
-    </div>
-    <div class="hero-card floating delay1">
-      <div class="card-emoji">&#x1F957;</div>
-      <div class="card-info"><strong>Salad &ndash; 30 servings</strong><span class="badge badge-reserved">Reserved</span></div>
-    </div>
-    <div class="hero-card floating delay2">
-      <div class="card-emoji">&#x1F35E;</div>
-      <div class="card-info"><strong>Bread &ndash; 100 pcs</strong><span class="badge badge-collected">Collected</span></div>
-    </div>
-  </div>
-</section>
-
-<section class="section flow-section" id="how-it-works">
-  <h2 class="section-title">How ShareMeal Works</h2>
-  <p class="section-sub">A simple 6-step process from donation to impact</p>
-  <div class="flow-steps">
-    <div class="flow-step"><div class="step-icon">&#x1F64B;</div><div class="step-num">1</div><h3>Donor Registers</h3><p>Food donors sign up and create a profile with details</p></div>
-    <div class="flow-arrow">&#8594;</div>
-    <div class="flow-step"><div class="step-icon">&#x1F4CB;</div><div class="step-num">2</div><h3>Upload Donation</h3><p>Add food type, quantity, expiry date and pickup location</p></div>
-    <div class="flow-arrow">&#8594;</div>
-    <div class="flow-step"><div class="step-icon">&#x2705;</div><div class="step-num">3</div><h3>Validation</h3><p>Admin verifies and approves the food donation record</p></div>
-    <div class="flow-arrow">&#8594;</div>
-    <div class="flow-step"><div class="step-icon">&#x1F50D;</div><div class="step-num">4</div><h3>NGO Finds Food</h3><p>NGOs browse, search and filter available donations nearby</p></div>
-    <div class="flow-arrow">&#8594;</div>
-    <div class="flow-step"><div class="step-icon">&#x1F4CC;</div><div class="step-num">5</div><h3>Reserve</h3><p>NGO reserves the food &ndash; status updates in real time</p></div>
-    <div class="flow-arrow">&#8594;</div>
-    <div class="flow-step"><div class="step-icon">&#x1F69A;</div><div class="step-num">6</div><h3>Collect &amp; Track</h3><p>NGO collects and marks as collected. Donor gets notified</p></div>
-  </div>
-</section>
-
-<section class="section features-section">
-  <h2 class="section-title">Key Features</h2>
-  <p class="section-sub">Everything you need for seamless food distribution</p>
-  <div class="features-grid">
-    <div class="feature-card"><div class="feature-icon">&#x1F5FA;&#xFE0F;</div><h3>Location-Based Search</h3><p>NGOs can find food donations near their location with smart filters</p></div>
-    <div class="feature-card"><div class="feature-icon">&#x23F1;&#xFE0F;</div><h3>Real-Time Status</h3><p>Live status tracking from Available to Reserved to Collected</p></div>
-    <div class="feature-card"><div class="feature-icon">&#x1F514;</div><h3>Activity Notifications</h3><p>Instant updates on donation status and new food availability</p></div>
-    <div class="feature-card"><div class="feature-icon">&#x1F6E1;&#xFE0F;</div><h3>Secure &amp; Reliable</h3><p>Admin-moderated platform ensuring food safety and authenticity</p></div>
-    <div class="feature-card"><div class="feature-icon">&#x1F4CA;</div><h3>Live Dashboard</h3><p>Real-time dashboard with donation analytics and activity logs</p></div>
-    <div class="feature-card"><div class="feature-icon">&#x1F4F1;</div><h3>Compatible</h3><p>Works on all devices &ndash; mobile, tablet, and desktop seamlessly</p></div>
-  </div>
-</section>
-
-<section class="section activity-section">
-  <h2 class="section-title">Live Activity Feed</h2>
-  <p class="section-sub">Real-time updates from the ShareMeal community</p>
-  <div class="activity-feed" id="activityFeed">
-    <div class="activity-item"><span class="activity-dot dot-green"></span><span class="activity-text">&#x1F371; <strong>Ravi K.</strong> donated 40 servings of Rice in <em>Hyderabad</em></span><span class="activity-time">2 min ago</span></div>
-    <div class="activity-item"><span class="activity-dot dot-blue"></span><span class="activity-text">&#x1F4CC; <strong>Hope NGO</strong> reserved 30 servings of Bread</span><span class="activity-time">5 min ago</span></div>
-    <div class="activity-item"><span class="activity-dot dot-orange"></span><span class="activity-text">&#x1F69A; <strong>Care India</strong> collected 50 servings of Biryani</span><span class="activity-time">8 min ago</span></div>
-    <div class="activity-item"><span class="activity-dot dot-green"></span><span class="activity-text">&#x1F957; <strong>Priya S.</strong> donated 25 servings of Salad in <em>Bangalore</em></span><span class="activity-time">12 min ago</span></div>
-    <div class="activity-item"><span class="activity-dot dot-blue"></span><span class="activity-text">&#x1F4CC; <strong>Feed India</strong> reserved 60 servings of Dal</span><span class="activity-time">15 min ago</span></div>
-  </div>
-</section>
-
-<section class="section quality-section">
-  <h2 class="section-title">Quality Attributes</h2>
-  <p class="section-sub">Built to the highest software quality standards</p>
-  <div class="quality-grid">
-    <div class="quality-item"><span>&#x26A1;</span> Performance</div>
-    <div class="quality-item"><span>&#x1F7E2;</span> Availability</div>
-    <div class="quality-item"><span>&#x1F510;</span> Security</div>
-    <div class="quality-item"><span>&#x1F504;</span> Reliability</div>
-    <div class="quality-item"><span>&#x1F4C8;</span> Scalability</div>
-    <div class="quality-item"><span>&#x1F60A;</span> Usability</div>
-    <div class="quality-item"><span>&#x1F4F1;</span> Compatibility</div>
-    <div class="quality-item"><span>&#x1F527;</span> Maintainability</div>
-    <div class="quality-item"><span>&#x1F4E1;</span> Monitoring</div>
-  </div>
-</section>
-
-<footer class="footer">
-  <div class="footer-content">
-    <div class="footer-brand">
-      <div><span class="brand-icon">&#x1F957;</span><span class="brand-name">ShareMeal</span></div>
-      <p>Connecting surplus food with those who need it most.</p>
-    </div>
-    <div class="footer-links"><h4>Platform</h4><ul>
-      <li><a href="donor.html">Donor Portal</a></li>
-      <li><a href="ngo.html">NGO Portal</a></li>
-      <li><a href="admin.html">Admin Panel</a></li>
-    </ul></div>
-    <div class="footer-links"><h4>Account</h4><ul>
-      <li><a href="login.html">Login</a></li>
-      <li><a href="register.html">Register</a></li>
-    </ul></div>
-  </div>
-  <div class="footer-bottom"><p>&copy; 2024 ShareMeal &ndash; Food Donation &amp; Distribution System. All rights reserved.</p></div>
-</footer>
-
-<script src="js/main.js"></script>
-<script src="js/api.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShareMeal — Food Donation & Distribution Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-DEXO05xq.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Bx-iJDo2.css">
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+    <div id="root"></div>
+  </body>
 </html>

@@ -175,6 +175,10 @@ const db = {
     run(`UPDATE users SET password=? WHERE email=?`, [newHashedPassword, email]);
     return getOne(`SELECT * FROM users WHERE email=?`, [email]);
   },
+  updateUserCity: (id, city) => {
+    run(`UPDATE users SET city=? WHERE id=?`, [city, parseInt(id)]);
+    return getOne(`SELECT * FROM users WHERE id=?`, [parseInt(id)]);
+  },
   updateUserVerification: (id, status) => {
     run(`UPDATE users SET verified=? WHERE id=?`,[status,parseInt(id)]);
     return getOne(`SELECT * FROM users WHERE id=?`,[parseInt(id)]);
