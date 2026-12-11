@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Exclude generated build outputs and HTML shells from GitHub language stats
+assets/** linguist-generated=true
+index.html linguist-generated=true
+frontend/index.html linguist-generated=true
+frontend/tsconfig.tsbuildinfo linguist-generated=true
